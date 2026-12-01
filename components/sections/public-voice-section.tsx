@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MessageSquareQuote, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ExternalLink, MessageSquareQuote, ThumbsDown, ThumbsUp } from "lucide-react";
 import { TermText } from "@/components/glossary/term-text";
 import { SectionHeader } from "@/components/section-header";
 import { CHANNEL_LABEL, formatChange, formatNumber, scoreLabel } from "@/lib/format";
@@ -47,6 +47,7 @@ export function PublicVoiceSection({ voice }: { voice: PublicVoice }) {
           <p className="mt-3 text-[12px] text-muted-foreground">
             {voice.channels.map((c) => `${CHANNEL_LABEL[c.channel]} ${c.share}%`).join(" · ")}
           </p>
+          {voice.note && <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{voice.note}</p>}
         </div>
 
         {/* 이슈 지도 */}
@@ -95,14 +96,15 @@ export function PublicVoiceSection({ voice }: { voice: PublicVoice }) {
             })}
           </ul>
 
-          {selected && <IssueDetail issue={selected} />}
+          {selected && <IssueDetail issue={selected} quoted={!voice.sample} />}
         </div>
       </div>
     </section>
   );
 }
 
-function IssueDetail({ issue }: { issue: PublicIssue }) {
+/** quoted: 실제 댓글을 옮긴 자료. 예시는 여러 글을 요약해 다시 쓴 문장이다 */
+function IssueDetail({ issue, quoted }: { issue: PublicIssue; quoted: boolean }) {
   return (
     <div className="border-t px-5 py-5" aria-live="polite">
       <p className="text-[13px] text-muted-foreground">{scoreLabel(issue.score)}</p>
@@ -114,25 +116,43 @@ function IssueDetail({ issue }: { issue: PublicIssue }) {
       </div>
 
       <div className="mt-4 grid gap-3">
-        <ArgumentList tone="hope" title="기대 · 찬성" items={issue.pros} />
-        <ArgumentList tone="worry" title="우려 · 반대" items={issue.cons} />
+        <ArgumentList tone="hope" title={quoted ? "기대 표현이 든 댓글" : "기대 · 찬성"} items={issue.pros} />
+        <ArgumentList tone="worry" title={quoted ? "우려 표현이 든 댓글" : "우려 · 반대"} items={issue.cons} />
       </div>
 
       {issue.voices.length > 0 && (
         <div className="mt-4">
           <p className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold">
             <MessageSquareQuote className="size-4" aria-hidden />
-            자주 보인 반응
+            {quoted ? "공감이 많은 댓글" : "자주 보인 반응"}
           </p>
           <ul className="space-y-2">
             {issue.voices.map((v, i) => (
               <li key={i} className="rounded-lg bg-muted px-3.5 py-2.5">
                 <p className="text-[14px] leading-relaxed">{v.text}</p>
-                <p className="mt-1 text-[11px] text-muted-foreground">{CHANNEL_LABEL[v.channel]}</p>
+                <p className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <span>{CHANNEL_LABEL[v.channel]}</span>
+                  {v.likes !== undefined && <span className="tabular-nums">· 좋아요 {formatNumber(v.likes)}</span>}
+                  {v.url && (
+                    <a
+                      href={v.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="ml-auto inline-flex items-center gap-0.5 hover:text-foreground"
+                    >
+                      원문
+                      <ExternalLink className="size-3" aria-hidden />
+                    </a>
+                  )}
+                </p>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[11px] text-muted-foreground">비슷한 글 여러 개를 한 문장으로 요약해 다시 쓴 것입니다</p>
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            {quoted
+              ? "좋아요가 많은 댓글 원문입니다. 정치인 · 정당 이름이나 욕설이 든 댓글은 뺐습니다"
+              : "비슷한 글 여러 개를 한 문장으로 요약해 다시 쓴 것입니다"}
+          </p>
         </div>
       )}
     </div>
@@ -142,7 +162,7 @@ function IssueDetail({ issue }: { issue: PublicIssue }) {
 function ArgumentList({ tone, title, items }: { tone: "hope" | "worry"; title: string; items: string[] }) {
   const Icon = tone === "hope" ? ThumbsUp : ThumbsDown;
   return (
-    <div className={cn("border-l-[3px] py-0.5 pl-3",tone === "hope" ? "border-hope" : "border-worry")}>
+    <div className={cn("border-l-[3px] py-0.5 pl-3", tone === "hope" ? "border-hope" : "border-worry")}>
       <p className={cn("flex items-center gap-1.5 text-[13px] font-semibold", tone === "hope" ? "text-hope" : "text-worry")}>
         <Icon className="size-3.5" aria-hidden />
         {title}

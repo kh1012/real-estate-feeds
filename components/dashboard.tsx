@@ -71,9 +71,13 @@ export function Dashboard({ initial }: { initial: DashboardData }) {
                 통계로 매일 아침 다시 만듭니다.
               </p>
             )}
-            {partlySample && (
-              <p>점선 테두리의 예시 표시가 붙은 부분은 실제 뉴스 · SNS 연결 전의 예시 자료입니다.</p>
+            {!data.meta.isSample && !data.briefing.points[0]?.sample && (
+              <p>정책 줄과 읽을거리는 정책브리핑 정책뉴스에서 주택 · 대출 글을 골라 제목과 첫 문장을 그대로 옮깁니다.</p>
             )}
+            {!data.meta.isSample && !data.publicVoice.sample && (
+              <p>여론은 유튜브 부동산 영상 댓글을 낱말 규칙으로 센 값이라, 실제 여론 조사와 다를 수 있습니다.</p>
+            )}
+            {partlySample && <p>점선 테두리의 예시 표시가 붙은 부분은 아직 실제 자료를 연결하지 않은 예시입니다.</p>}
             <p>요약 정보이며 투자 권유가 아닙니다. 대출 조건은 은행 상담으로 다시 확인하세요.</p>
           </div>
         </footer>

@@ -1,4 +1,4 @@
-import type { BriefingPoint, DashboardData, Indicator, Signal } from "../types";
+import type { Article, BriefingPoint, DashboardData, Indicator, PublicVoice, Signal } from "../types";
 import type { SeriesPoint } from "./sources/series";
 
 /**
@@ -308,25 +308,36 @@ export function composeFeed(opts: {
   now: Date;
   market?: Built;
   loan?: Built;
+  /** 정책브리핑에서 고른 정책 줄과 읽을거리 */
+  policy?: { point: BriefingPoint; articles: Article[] };
+  /** 유튜브 댓글로 만든 여론 */
+  voice?: PublicVoice;
   base: DashboardData;
 }): DashboardData {
-  const { now, market, loan, base } = opts;
+  const { now, market, loan, policy, voice, base } = opts;
   if (!market && !loan) throw new Error("시장 · 대출 자료가 모두 없습니다");
   const sample = (category: BriefingPoint["category"]): BriefingPoint => {
     const p = base.briefing.points.find((x) => x.category === category);
     if (!p) throw new Error(`예시 브리핑에 ${category} 줄이 없습니다`);
     return { ...p, sample: true };
   };
+  // 실제 글이 없는 탭만 예시 글로 채운다
+  const real = policy?.articles ?? [];
+  const covered = new Set(real.map((a) => a.category));
+  const articles = [
+    ...real,
+    ...base.articles.filter((a) => !covered.has(a.category)).map((a) => ({ ...a, sample: true })),
+  ];
   return {
     meta: { generatedAt: now.toISOString(), source: "remote", isSample: false },
     briefing: {
       date: now.toISOString(),
       title: [market?.title, loan?.title].filter(Boolean).join(" "),
-      points: [sample("policy"), loan?.point ?? sample("loan"), market?.point ?? sample("market")],
+      points: [policy?.point ?? sample("policy"), loan?.point ?? sample("loan"), market?.point ?? sample("market")],
     },
     indicators: [...(market?.indicators ?? []), ...(loan?.indicators ?? [])],
-    publicVoice: { ...base.publicVoice, sample: true },
+    publicVoice: voice ?? { ...base.publicVoice, sample: true },
     glossary: base.glossary,
-    articles: base.articles.map((a) => ({ ...a, sample: true })),
+    articles,
   };
 }

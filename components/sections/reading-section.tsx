@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, Clock, ExternalLink } from "lucide-react";
 import { TermText } from "@/components/glossary/term-text";
+import { SampleTag } from "@/components/sample-tag";
 import { SectionHeader } from "@/components/section-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { articlesByCategory } from "@/lib/api";
@@ -57,9 +58,12 @@ function ArticleCard({ article }: { article: Article }) {
           <Clock className="size-3.5" aria-hidden />
           {article.readMinutes}분 컷
         </span>
-        <span>{article.sourceLabel}</span>
+        <span className="truncate">{article.sourceLabel}</span>
         <span aria-hidden>·</span>
-        <time dateTime={article.publishedAt}>{formatShortDate(article.publishedAt)}</time>
+        <time dateTime={article.publishedAt} className="shrink-0">
+          {formatShortDate(article.publishedAt)}
+        </time>
+        {article.sample && <SampleTag className="ml-auto" />}
       </div>
 
       <p className="mt-2.5 text-[16px] leading-[1.6] font-semibold">
@@ -67,6 +71,9 @@ function ArticleCard({ article }: { article: Article }) {
       </p>
       <h3 className="mt-1.5 text-[13px] text-muted-foreground">{article.title}</h3>
 
+      {article.points.length === 0 ? (
+        article.url && <SourceLink url={article.url} />
+      ) : (
       <button
         type="button"
         aria-expanded={open}
@@ -76,7 +83,8 @@ function ArticleCard({ article }: { article: Article }) {
         {open ? "접기" : "핵심 3줄 보기"}
         <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
       </button>
-      {open && (
+      )}
+      {open && article.points.length > 0 && (
         <div className="mt-1">
           <ol className="space-y-1.5 rounded-lg bg-muted px-4 py-3">
             {article.points.map((pt, i) => (
@@ -86,19 +94,23 @@ function ArticleCard({ article }: { article: Article }) {
               </li>
             ))}
           </ol>
-          {article.url && (
-            <a
-              href={article.url}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-2 inline-flex h-8 items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
-            >
-              원문 보기
-              <ExternalLink className="size-3.5" aria-hidden />
-            </a>
-          )}
+          {article.url && <SourceLink url={article.url} />}
         </div>
       )}
     </article>
+  );
+}
+
+function SourceLink({ url }: { url: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      className="mt-2 inline-flex h-8 items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
+    >
+      원문 보기
+      <ExternalLink className="size-3.5" aria-hidden />
+    </a>
   );
 }

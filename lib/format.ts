@@ -61,6 +61,7 @@ export const CHANNEL_LABEL: Record<Channel, string> = {
   community: "커뮤니티",
   sns: "SNS",
   comments: "뉴스 댓글",
+  youtube: "유튜브 댓글",
 };
 
 /** 여론 점수(-100 ~ 100)를 말로 */

@@ -148,6 +148,26 @@ describe("composeFeed", () => {
     expect(feed.indicators.map((i) => i.termId)).toEqual(["price-index", "price-index"]);
   });
 
+  it("정책 · 여론이 있으면 그 부분만 실제로, 실제 글이 없는 탭은 예시로 채운다", () => {
+    const market = buildMarket({ sale: weeks([100, 100.1]), jeonse: weeks([100, 100.1]), trades: [] });
+    const policyPoint = { ...mockDashboard.briefing.points[0], id: "p-real", sample: undefined };
+    const article = { ...mockDashboard.articles.find((a) => a.category === "policy")!, id: "pn-1", sample: undefined };
+    const voice = { ...mockDashboard.publicVoice, sample: undefined, channels: [{ channel: "youtube" as const, share: 100 }] };
+    const feed = parseDashboard(
+      composeFeed({ now: new Date("2026-12-01T22:00:00Z"), market, policy: { point: policyPoint, articles: [article] }, voice, base: mockDashboard }),
+    );
+    expect(feed.briefing.points.map((p) => [p.category, !!p.sample])).toEqual([
+      ["policy", false],
+      ["loan", true],
+      ["market", false],
+    ]);
+    expect(feed.publicVoice.sample).toBeUndefined();
+    const byCat = (c: string) => feed.articles.filter((a) => a.category === c);
+    expect(byCat("policy").map((a) => [a.id, !!a.sample])).toEqual([["pn-1", false]]);
+    expect(byCat("loan").every((a) => a.sample)).toBe(true);
+    expect(byCat("market").length).toBeGreaterThan(0);
+  });
+
   it("시장 · 대출이 모두 없으면 만들지 않는다", () => {
     expect(() => composeFeed({ now: new Date(), base: mockDashboard })).toThrow();
   });

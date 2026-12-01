@@ -10,7 +10,7 @@ export type Category = "policy" | "loan" | "market";
 export type TermCategory = Category | "economy";
 
 /** 여론을 모은 곳 */
-export type Channel = "community" | "sns" | "comments";
+export type Channel = "community" | "sns" | "comments" | "youtube";
 
 /** 방향 표시. 좋고 나쁨이 아니라 움직인 쪽만 뜻한다 */
 export type Signal = "up" | "down" | "flat";
@@ -76,9 +76,13 @@ export interface SentimentMix {
 }
 
 export interface Voice {
-  /** 여러 글을 요약해 다시 쓴 대표 반응 */
+  /** 대표 반응. 예시는 여러 글을 요약해 다시 쓴 문장, 실제 자료는 댓글 원문 */
   text: string;
   channel: Channel;
+  /** 원문 자리 (실제 자료일 때) */
+  url?: string;
+  /** 좋아요 수 (실제 자료일 때) */
+  likes?: number;
 }
 
 export interface PublicIssue {
@@ -89,7 +93,7 @@ export interface PublicIssue {
   summary: string;
   /** 최근 7일 언급량 */
   mentions: number;
-  /** 지난주 대비 언급 증감 (%) */
+  /** 지난주 대비 언급 증감 (%). 실제 자료는 언급 비중의 증감 */
   change: number;
   /** -100 (우려) ~ +100 (기대). hope - worry 와 같다 */
   score: number;
@@ -110,6 +114,8 @@ export interface PublicVoice {
   channels: { channel: Channel; share: number }[];
   overall: SentimentMix & { score: number; label: string };
   issues: PublicIssue[];
+  /** 자료를 모은 방법 한 줄 (실제 자료일 때) */
+  note?: string;
   /** true 면 실제 자료 연결 전 예시 */
   sample?: boolean;
 }

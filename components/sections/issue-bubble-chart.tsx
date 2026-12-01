@@ -34,6 +34,8 @@ export function IssueBubbleChart({ issues, selectedId, onSelect }: Props) {
   const changes = data.map((d) => d.change);
   const yMin = Math.min(0, ...changes) - 12;
   const yMax = Math.max(0, ...changes) + 12;
+  // 점수가 가운데에 몰려 있으면 가로 폭을 좁혀 차이가 보이게 한다
+  const xSpan = Math.min(100, Math.max(30, Math.ceil((Math.max(...data.map((d) => Math.abs(d.score)), 0) + 10) / 10) * 10));
 
   const radius = (m: number) => 9 + 14 * Math.sqrt(m / maxMentions);
 
@@ -44,8 +46,8 @@ export function IssueBubbleChart({ issues, selectedId, onSelect }: Props) {
           <XAxis
             type="number"
             dataKey="score"
-            domain={[-100, 100]}
-            ticks={[-100, 0, 100]}
+            domain={[-xSpan, xSpan]}
+            ticks={[-xSpan, 0, xSpan]}
             tickFormatter={(v: number) => (v < 0 ? "우려" : v > 0 ? "기대" : "중립")}
             tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
             axisLine={false}
