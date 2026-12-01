@@ -20,7 +20,8 @@ run("npm", ["run", "build"], { env: { ...process.env, BASE_PATH: `/${repo}` } })
 // Next 가 만든 _next 폴더를 Jekyll 이 빼지 않도록
 writeFileSync("out/.nojekyll", "");
 // 서비스 워커 캐시 이름을 배포마다 바꾼다
-const sw = readFileSync("out/sw.js", "utf8").replace("__BUILD_ID__", commit);
+const sw = readFileSync("out/sw.js", "utf8").replaceAll("__BUILD_ID__", commit);
+if (!sw.includes(`const VERSION = "${commit}"`)) throw new Error("sw.js 의 VERSION 을 바꾸지 못했습니다");
 writeFileSync("out/sw.js", sw);
 
 const tmp = mkdtempSync(join(tmpdir(), "ref-pages-"));
