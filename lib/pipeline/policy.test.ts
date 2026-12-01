@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPolicy, categoryOf, readMinutes, relevance, sentences, topicOf } from "./policy";
+import { buildPolicy, categoryOf, readMinutes, relevance, sentences, topicOf, withPeriod } from "./policy";
 import { fetchPolicyNews, htmlToText, parseKoreaDate, parsePolicyNews, type PolicyNews } from "./sources/policy-news";
 
 // 공공데이터포털 명세(policyNewsList2)의 응답 모양
@@ -48,6 +48,62 @@ describe("정책브리핑 응답 읽기", () => {
     });
     expect(list[0].body).toBe("국토교통부는 28일 수도권 주택 공급 확대 방안을 발표했다.\n정비사업 절차를 줄여 착공 시기를 앞당긴다.");
     expect(list[1].url).toBe("https://www.korea.kr/news/policyNewsView.do?newsId=148950002");
+  });
+
+  it("실제 응답 형식: 부제목 여러 줄 · 빈 태그 · 원문 주소 CDATA", () => {
+    // 12-01 실제 응답에서 줄인 것
+    const real = `<?xml version="1.0" encoding="UTF-8"?><response>
+  <header><resultCode>0</resultCode><resultMsg>NORMAL_SERVICE</resultMsg></header>
+  <body><NewsItem>
+      <NewsItemId>148976588</NewsItemId>
+      <ContentsStatus>U</ContentsStatus>
+      <ModifyDate>11/26/2026 16:40:12</ModifyDate>
+      <ApproveDate>11/26/2026 16:38:00</ApproveDate>
+      <EmbargoDate/>
+      <GroupingCode>policy</GroupingCode>
+      <Title><![CDATA[내년 수도권 공공주택 5만 6000호 모집…최근 5년 평균의 2배]]></Title>
+      <SubTitle1><![CDATA[공공분양 3만 5000호·공공임대 2만 1000호…올해 전망보다 44% 증가<br>매입확약, 모든 공공·민간택지로 확대…준공 후 미분양 매입 수도권까지]]></SubTitle1>
+      <SubTitle2/>
+      <SubTitle3/>
+      <ContentsType>H</ContentsType>
+      <DataContents><![CDATA[<p>정부가 내년 수도권에서 공공주택 입주자를 모집한다.&nbsp;</p><br>
+<p>최근 5년 연평균 모집 물량의 2배 수준이다.</p><br>]]></DataContents>
+      <MinisterCode>국토교통부</MinisterCode>
+      <OriginalUrl><![CDATA[https://www.korea.kr/news/policyNewsView.do?newsId=148976588&call_from=openData]]></OriginalUrl>
+    </NewsItem><NewsItem>
+      <NewsItemId>148976999</NewsItemId>
+      <ApproveDate>11/30/2026 14:31:00</ApproveDate>
+      <Title><![CDATA[카드포인트를 지역사랑상품권으로]]></Title>
+      <SubTitle1/>
+      <ContentsType>H</ContentsType>
+      <DataContents><![CDATA[<p>본문</p>]]></DataContents>
+      <MinisterCode/>
+    </NewsItem></body></response>`;
+    const [n, noMinistry] = parsePolicyNews(real);
+    expect(n.subTitles).toEqual([
+      "공공분양 3만 5000호·공공임대 2만 1000호…올해 전망보다 44% 증가",
+      "매입확약, 모든 공공·민간택지로 확대…준공 후 미분양 매입 수도권까지",
+    ]);
+    expect(n.body).toBe("정부가 내년 수도권에서 공공주택 입주자를 모집한다.\n최근 5년 연평균 모집 물량의 2배 수준이다.");
+    expect(n.url).toBe("https://www.korea.kr/news/policyNewsView.do?newsId=148976588&call_from=openData");
+    expect(noMinistry).toMatchObject({ ministry: "", subTitles: [] });
+
+    // 부제목의 "공공분양" · "미분양" 이 아니라 제목으로 주제 · 분류를 정한다
+    const b = buildPolicy([n]);
+    expect(b.point.keyword).toBe("주택 공급");
+    expect(b.point.detail).toBe(
+      "공공분양 3만 5000호·공공임대 2만 1000호…올해 전망보다 44% 증가. 매입확약, 모든 공공·민간택지로 확대…준공 후 미분양 매입 수도권까지. (국토교통부, 11월 26일)",
+    );
+    expect(b.articles[0]).toMatchObject({
+      category: "policy",
+      title: "내년 수도권 공공주택 5만 6000호 모집…최근 5년 평균의 2배",
+      conclusion: "내년 수도권 공공주택 5만 6000호 모집…최근 5년 평균의 2배",
+      points: [
+        "공공분양 3만 5000호·공공임대 2만 1000호…올해 전망보다 44% 증가.",
+        "매입확약, 모든 공공·민간택지로 확대…준공 후 미분양 매입 수도권까지.",
+        "정부가 내년 수도권에서 공공주택 입주자를 모집한다.",
+      ],
+    });
   });
 
   it("키 오류는 SourceError", () => {
@@ -115,6 +171,8 @@ describe("정책 줄 고르기", () => {
       "두 번째 문장도 충분히 깁니다.",
       "세 번째 줄은 목록 기호로 시작합니다.",
     ]);
+    expect(withPeriod('지난 10년 평균보다 50% 확대"')).toBe('지난 10년 평균보다 50% 확대"');
+    expect(withPeriod("착공 시기 앞당겨")).toBe("착공 시기 앞당겨.");
     expect(readMinutes("가".repeat(1800))).toBe(3);
     expect(readMinutes("짧음")).toBe(1);
   });
@@ -134,7 +192,7 @@ describe("정책 줄 고르기", () => {
     expect(b.articles[0]).toMatchObject({
       id: "pn-148950001",
       category: "policy",
-      conclusion: "2027년까지 공공주택 5만 호 착공.",
+      conclusion: "수도권 주택 공급 확대 방안 발표",
       sourceLabel: "정책브리핑 · 국토교통부",
     });
     expect(() => buildPolicy([])).toThrow();

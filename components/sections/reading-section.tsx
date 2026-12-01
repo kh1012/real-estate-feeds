@@ -66,10 +66,19 @@ function ArticleCard({ article }: { article: Article }) {
         {article.sample && <SampleTag className="ml-auto" />}
       </div>
 
-      <p className="mt-2.5 text-[16px] leading-[1.6] font-semibold">
-        <TermText text={article.conclusion} />
-      </p>
-      <h3 className="mt-1.5 text-[13px] text-muted-foreground">{article.title}</h3>
+      {article.conclusion === article.title ? (
+        // 실제 뉴스는 제목이 결론 문장이라 한 줄만 보여 준다
+        <h3 className="mt-2.5 text-[16px] leading-[1.6] font-semibold">
+          <TermText text={article.title} />
+        </h3>
+      ) : (
+        <>
+          <p className="mt-2.5 text-[16px] leading-[1.6] font-semibold">
+            <TermText text={article.conclusion} />
+          </p>
+          <h3 className="mt-1.5 text-[13px] text-muted-foreground">{article.title}</h3>
+        </>
+      )}
 
       {article.points.length === 0 ? (
         article.url && <SourceLink url={article.url} />

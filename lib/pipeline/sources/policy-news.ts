@@ -95,7 +95,11 @@ export function parsePolicyNews(xml: string): PolicyNews[] {
       return {
         id,
         title: htmlToText(field(it, "Title")),
-        subTitles: ["SubTitle1", "SubTitle2", "SubTitle3"].map((t) => htmlToText(field(it, t))).filter(Boolean),
+        // 부제목 한 칸에 여러 줄이 <br> 로 이어 들어온다. 줄마다 나눈다
+        subTitles: ["SubTitle1", "SubTitle2", "SubTitle3"]
+          .flatMap((t) => htmlToText(field(it, t)).split("\n"))
+          .map((s) => s.trim())
+          .filter(Boolean),
         body,
         ministry: field(it, "MinisterCode").trim(),
         approvedAt: parseKoreaDate(field(it, "ApproveDate")),

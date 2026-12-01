@@ -38,11 +38,22 @@ export function topicOf(text: string): string {
   return TOPICS.find((t) => t.re.test(text))?.keyword ?? "부동산 정책";
 }
 
+/** 제목으로 먼저 정하고, 제목에 없을 때만 부제목을 본다. 부제목은 곁가지 낱말(공공분양 · 미분양 등)이 많다 */
+export function topicOfNews(n: PolicyNews): string {
+  const byTitle = topicOf(n.title);
+  return byTitle !== "부동산 정책" ? byTitle : topicOf(n.subTitles.join(" "));
+}
+
+/** 분류는 제목으로만 정한다 */
 export function categoryOf(n: PolicyNews): Category {
-  const head = `${n.title} ${n.subTitles.join(" ")}`;
-  if (LOAN.test(head)) return "loan";
-  if (MARKET.test(head)) return "market";
+  if (LOAN.test(n.title)) return "loan";
+  if (MARKET.test(n.title)) return "market";
   return "policy";
+}
+
+/** 끝에 마침표를 붙인다. 이미 문장 부호 · 닫는 따옴표 · 말줄임표로 끝나면 그대로 둔다 */
+export function withPeriod(s: string): string {
+  return /[.!?…"”'’)\]]$/.test(s) ? s : `${s}.`;
 }
 
 /** 문장 단위로 자른다. 너무 짧은 조각은 버린다 */
@@ -50,7 +61,7 @@ export function sentences(text: string): string[] {
   return text
     .split(/\n+|(?<=[다요음함임됨])\.\s+|(?<=\.)\s+(?=[가-힣A-Z"“'‘(])/)
     .map((s) => s.replace(/^[\s\-•·○◆■□▶▷※*]+/, "").trim())
-    .map((s) => (s.endsWith(".") ? s : `${s}.`))
+    .map(withPeriod)
     .filter((s) => s.length >= 15 && !/^(사진|자료|출처|문의|담당)/.test(s));
 }
 
@@ -85,12 +96,12 @@ export function buildPolicy(news: PolicyNews[], opts: { maxArticles?: number } =
   const top = picked[0];
   if (!top) throw new Error("주택 · 대출 관련 정책뉴스가 없습니다");
 
-  const lead = (n: PolicyNews) => [...n.subTitles.map((s) => (s.endsWith(".") ? s : `${s}.`)), ...sentences(n.body)];
+  const lead = (n: PolicyNews) => [...n.subTitles.map(withPeriod), ...sentences(n.body)];
   const topLead = lead(top);
   const point: BriefingPoint = {
     id: `p-policy-${top.id}`,
     category: "policy",
-    keyword: topicOf(`${top.title} ${top.subTitles.join(" ")}`),
+    keyword: topicOfNews(top),
     headline: clip(top.title, 70),
     detail: `${topLead
       .slice(0, 2)
@@ -101,13 +112,16 @@ export function buildPolicy(news: PolicyNews[], opts: { maxArticles?: number } =
   };
 
   const articles: Article[] = picked.slice(0, opts.maxArticles ?? 8).map((n) => {
-    const l = lead(n);
+    // 뉴스 제목이 곧 결론 문장이라 둘을 같게 둔다(화면은 한 줄만 보여 준다). 부제목 · 본문 첫 문장이 핵심 3줄
+    const title = clip(n.title, 80);
     return {
       id: `pn-${n.id}`,
       category: categoryOf(n),
-      title: clip(n.title, 80),
-      conclusion: clip(l[0] ?? n.title, 110),
-      points: l.slice(1, 4).map((s) => clip(s, 110)),
+      title,
+      conclusion: title,
+      points: lead(n)
+        .slice(0, 3)
+        .map((s) => clip(s, 110)),
       readMinutes: readMinutes(n.body),
       sourceLabel: `정책브리핑 · ${n.ministry || "정부"}`,
       publishedAt: n.approvedAt,
