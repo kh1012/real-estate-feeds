@@ -1,0 +1,59 @@
+name: 피드 갱신과 배포
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 매일 07:00 (한국 시간)
+    - cron: "0 22 * * *"
+    # 목요일 16:00 (한국 시간), 한국부동산원 주간 아파트 동향 발표 뒤
+    - cron: "0 7 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: 공공 통계 수집
+        run: npm run feed
+        env:
+          REB_API_KEY: ${{ secrets.REB_API_KEY }}
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+      - name: 정적 빌드
+        run: BASE_PATH="/${GITHUB_REPOSITORY#*/}" npm run build
+        env:
+          FEED_FILE: public/feed.json
+      - name: 서비스 워커 캐시 이름 바꾸기
+        run: node scripts/finalize-out.mjs
+        env:
+          BUILD_ID: ${{ github.run_number }}-${{ github.run_attempt }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

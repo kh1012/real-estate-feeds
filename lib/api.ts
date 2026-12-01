@@ -104,6 +104,18 @@ export function parseDashboard(raw: unknown): DashboardData {
     for (const k of ["id", "keyword", "headline", "detail", "signalLabel"]) str(p, k, path);
   });
 
+  // 지표는 나중에 생긴 칸이라 없으면 빈 목록으로 본다
+  const indicators = raw.indicators === undefined ? [] : arr(raw, "indicators", "$");
+  indicators.forEach((ind, i) => {
+    const path = `$.indicators[${i}]`;
+    need(isObj(ind), path, "객체여야 합니다");
+    for (const k of ["id", "label", "value", "caption", "period", "source"]) str(ind, k, path);
+    arr(ind, "series", path).forEach((p, j) => {
+      need(isObj(p), `${path}.series[${j}]`, "객체여야 합니다");
+      num(p, "value", `${path}.series[${j}]`);
+    });
+  });
+
   const pv = raw.publicVoice;
   need(isObj(pv), "$.publicVoice", "객체여야 합니다");
   num(pv, "sampleSize", "$.publicVoice");
@@ -138,6 +150,11 @@ export function parseDashboard(raw: unknown): DashboardData {
   return {
     ...data,
     meta: { ...data.meta, isSample: data.meta.isSample ?? data.meta.source === "mock" },
+    indicators: (indicators as DashboardData["indicators"]).map((ind) => ({
+      ...ind,
+      // 누르면 열 용어가 사전에 없으면 연결을 버린다
+      termId: ind.termId && termIds.has(ind.termId) ? ind.termId : undefined,
+    })),
     publicVoice: {
       ...data.publicVoice,
       // 많이 나온 이야기부터

@@ -19,6 +19,9 @@ const NAV = [
 
 export function Dashboard({ initial }: { initial: DashboardData }) {
   const data = useLiveDashboard(initial);
+  const partlySample =
+    !data.meta.isSample &&
+    (data.briefing.points.some((p) => p.sample) || !!data.publicVoice.sample || data.articles.some((a) => a.sample));
 
   return (
     <GlossaryProvider data={data}>
@@ -29,9 +32,9 @@ export function Dashboard({ initial }: { initial: DashboardData }) {
               <h1 className="text-[18px] font-bold tracking-tight">부동산 피드</h1>
               <p className="text-[12px] text-muted-foreground">{formatBriefingDate(data.briefing.date)}</p>
             </div>
-            {data.meta.isSample && (
+            {(data.meta.isSample || partlySample) && (
               <span className="rounded-md border border-dashed px-2 py-1 text-[11px] font-medium text-muted-foreground">
-                예시 데이터
+                {data.meta.isSample ? "예시 데이터" : "일부 예시"}
               </span>
             )}
           </div>
@@ -49,7 +52,7 @@ export function Dashboard({ initial }: { initial: DashboardData }) {
         </header>
 
         <main className="space-y-9 px-4 pt-5 pb-8">
-          <BriefingSection briefing={data.briefing} />
+          <BriefingSection briefing={data.briefing} indicators={data.indicators} />
           <PublicVoiceSection voice={data.publicVoice} />
           <GlossarySection />
           <ReadingSection articles={data.articles} />
@@ -61,6 +64,15 @@ export function Dashboard({ initial }: { initial: DashboardData }) {
             <p>{formatDateTime(data.meta.generatedAt)} 기준</p>
             {data.meta.isSample && (
               <p>지금 보이는 내용은 화면 확인용 예시 자료입니다. 실제 뉴스 · SNS 연결 전이라 수치와 반응은 만든 값입니다.</p>
+            )}
+            {!data.meta.isSample && data.indicators.length > 0 && (
+              <p>
+                지표와 브리핑의 시장 · 대출 줄은 {[...new Set(data.indicators.map((i) => i.source))].join(" · ")} 공개
+                통계로 매일 아침 다시 만듭니다.
+              </p>
+            )}
+            {partlySample && (
+              <p>점선 테두리의 예시 표시가 붙은 부분은 실제 뉴스 · SNS 연결 전의 예시 자료입니다.</p>
             )}
             <p>요약 정보이며 투자 권유가 아닙니다. 대출 조건은 은행 상담으로 다시 확인하세요.</p>
           </div>

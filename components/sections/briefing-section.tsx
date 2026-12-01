@@ -7,7 +7,9 @@ import { TermText } from "@/components/glossary/term-text";
 import { SectionHeader } from "@/components/section-header";
 import { CATEGORY_LABEL } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Briefing, Signal } from "@/lib/types";
+import type { Briefing, Indicator, Signal } from "@/lib/types";
+import { SampleTag } from "@/components/sample-tag";
+import { IndicatorGrid } from "./indicator-grid";
 
 const SIGNAL_ICON: Record<Signal, typeof Minus> = {
   up: TrendingUp,
@@ -15,7 +17,7 @@ const SIGNAL_ICON: Record<Signal, typeof Minus> = {
   flat: Minus,
 };
 
-export function BriefingSection({ briefing }: { briefing: Briefing }) {
+export function BriefingSection({ briefing, indicators }: { briefing: Briefing; indicators: Indicator[] }) {
   // 한 번에 하나만 펼쳐 읽을 양을 줄인다
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -42,6 +44,7 @@ export function BriefingSection({ briefing }: { briefing: Briefing }) {
                     {CATEGORY_LABEL[p.category]}
                   </span>
                   <TermText text={p.keyword} className="text-[15px] font-bold" />
+                  {p.sample && <SampleTag />}
                   <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[12px] text-muted-foreground">
                     <Icon className="size-3.5" aria-hidden />
                     {p.signalLabel}
@@ -77,6 +80,7 @@ export function BriefingSection({ briefing }: { briefing: Briefing }) {
           })}
         </ol>
       </div>
+      <IndicatorGrid indicators={indicators} />
     </section>
   );
 }

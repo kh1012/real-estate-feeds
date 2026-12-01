@@ -17,7 +17,13 @@ export function ReadingSection({ articles }: { articles: Article[] }) {
 
   return (
     <section aria-labelledby="reading-title" id="reading" className="scroll-mt-28">
-      <SectionHeader id="reading-title" index={4} title="맞춤형 읽을거리" caption="결론부터" />
+      <SectionHeader
+        id="reading-title"
+        index={4}
+        title="맞춤형 읽을거리"
+        caption="결론부터"
+        sample={articles.length > 0 && articles.every((a) => a.sample)}
+      />
       <Tabs defaultValue="policy" className="gap-3">
         <TabsList className="grid h-10 w-full grid-cols-3 rounded-xl bg-muted p-1">
           {TABS.map((c) => (

@@ -1,13 +1,18 @@
+import { SampleTag } from "@/components/sample-tag";
+
 export function SectionHeader({
   id,
   index,
   title,
   caption,
+  sample,
 }: {
   id: string;
   index: number;
   title: string;
   caption?: string;
+  /** 섹션 전체가 예시 자료면 true */
+  sample?: boolean;
 }) {
   return (
     <header className="mb-3 flex items-baseline gap-2 px-1">
@@ -17,6 +22,7 @@ export function SectionHeader({
       <h2 id={id} className="text-[19px] font-bold tracking-tight">
         {title}
       </h2>
+      {sample && <SampleTag className="self-center" />}
       {caption && <span className="ml-auto text-[12px] text-muted-foreground">{caption}</span>}
     </header>
   );

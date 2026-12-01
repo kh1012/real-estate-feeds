@@ -27,6 +27,36 @@ export interface BriefingPoint {
   signal: Signal;
   /** 방향을 사람이 읽는 말로 (예: "한도 축소") */
   signalLabel: string;
+  /** true 면 실제 자료 연결 전 예시. 화면에 "예시" 표시 */
+  sample?: boolean;
+}
+
+export interface IndicatorPoint {
+  label: string;
+  value: number;
+}
+
+/** 숫자로 보는 지표 하나. 표시 글은 파이프라인이 만들어 넘긴다 */
+export interface Indicator {
+  id: string;
+  /** 예: "서울 아파트 매매가격지수" */
+  label: string;
+  /** 큰 숫자 (예: "+0.01%", "4,231건") */
+  value: string;
+  /** 큰 숫자가 무엇과 견준 값인지 (예: "지난주 대비") */
+  caption: string;
+  /** 앞 시점 값이나 변화 (예: "전주 +0.03%") */
+  delta?: string;
+  /** 덧붙일 한 줄 (예: "기준금리 3.00%") */
+  note?: string;
+  signal: Signal;
+  /** 자료 시점 (예: "11월 4주") */
+  period: string;
+  source: string;
+  /** 작은 추세선에 쓸 값, 오래된 것부터 */
+  series: IndicatorPoint[];
+  /** 누르면 열 용어 */
+  termId?: string;
 }
 
 export interface Briefing {
@@ -80,6 +110,8 @@ export interface PublicVoice {
   channels: { channel: Channel; share: number }[];
   overall: SentimentMix & { score: number; label: string };
   issues: PublicIssue[];
+  /** true 면 실제 자료 연결 전 예시 */
+  sample?: boolean;
 }
 
 export interface GlossaryTerm {
@@ -113,6 +145,8 @@ export interface Article {
   sourceLabel: string;
   publishedAt: string;
   url?: string;
+  /** true 면 실제 자료 연결 전 예시 */
+  sample?: boolean;
 }
 
 export interface DashboardMeta {
@@ -125,6 +159,8 @@ export interface DashboardMeta {
 export interface DashboardData {
   meta: DashboardMeta;
   briefing: Briefing;
+  /** 숫자로 보는 지표 (매매 · 전세 지수, 거래량, 금리) */
+  indicators: Indicator[];
   publicVoice: PublicVoice;
   glossary: GlossaryTerm[];
   articles: Article[];

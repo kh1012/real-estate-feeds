@@ -21,6 +21,7 @@ export function PublicVoiceSection({ voice }: { voice: PublicVoice }) {
         id="voice-title"
         index={2}
         title="대중의 공통된 목소리"
+        sample={voice.sample}
         caption={`최근 ${voice.windowDays}일 · 글 ${formatNumber(voice.sampleSize)}건`}
       />
 
