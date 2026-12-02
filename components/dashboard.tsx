@@ -7,11 +7,13 @@ import { BriefingSection } from "@/components/sections/briefing-section";
 import { GlossarySection } from "@/components/sections/glossary-section";
 import { PublicVoiceSection } from "@/components/sections/public-voice-section";
 import { ReadingSection } from "@/components/sections/reading-section";
+import { VisitsCard } from "@/components/sections/visits-card";
 import { Button } from "@/components/ui/button";
 import { formatBriefingDate, formatDateTime } from "@/lib/format";
 import type { DashboardData } from "@/lib/types";
 import { useFeedRefresh } from "@/lib/use-feed-refresh";
 import { useLiveDashboard } from "@/lib/use-live-dashboard";
+import { useVisits } from "@/lib/use-visits";
 
 const NAV = [
   { href: "#briefing", label: "브리핑" },
@@ -23,6 +25,7 @@ const NAV = [
 export function Dashboard({ initial }: { initial: DashboardData }) {
   const data = useLiveDashboard(initial);
   const { busy, notice, refresh } = useFeedRefresh(data.meta.generatedAt);
+  const visits = useVisits(data.visits);
   const partlySample =
     !data.meta.isSample &&
     (data.briefing.points.some((p) => p.sample) || !!data.publicVoice.sample || data.articles.some((a) => a.sample));
@@ -70,11 +73,14 @@ export function Dashboard({ initial }: { initial: DashboardData }) {
           </nav>
         </header>
 
-        <main className="space-y-9 px-4 pt-5 pb-8">
-          <BriefingSection briefing={data.briefing} indicators={data.indicators} />
-          <PublicVoiceSection voice={data.publicVoice} />
-          <GlossarySection />
-          <ReadingSection articles={data.articles} />
+        <main className="px-4 pt-5 pb-8">
+          <VisitsCard stats={visits.stats} live={visits.live} className="mb-5" />
+          <div className="space-y-9">
+            <BriefingSection briefing={data.briefing} indicators={data.indicators} />
+            <PublicVoiceSection voice={data.publicVoice} />
+            <GlossarySection />
+            <ReadingSection articles={data.articles} />
+          </div>
         </main>
 
         <footer className="space-y-3 px-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
@@ -97,6 +103,7 @@ export function Dashboard({ initial }: { initial: DashboardData }) {
               <p>여론은 유튜브 부동산 영상 댓글을 낱말 규칙으로 센 값이라, 실제 여론 조사와 다를 수 있습니다.</p>
             )}
             {partlySample && <p>점선 테두리의 예시 표시가 붙은 부분은 아직 실제 자료를 연결하지 않은 예시입니다.</p>}
+            {visits.stats && <p>접속자 수는 기기마다 하루 한 번 센 값이고, 공개 카운터(Abacus)에 숫자만 저장합니다.</p>}
             <p>요약 정보이며 투자 권유가 아닙니다. 대출 조건은 은행 상담으로 다시 확인하세요.</p>
           </div>
         </footer>

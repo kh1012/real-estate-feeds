@@ -1,4 +1,5 @@
 import type { Article, Category, DashboardData, GlossaryTerm, PublicIssue } from "./types";
+import { parseVisits } from "./visits";
 
 /**
  * 대시보드 자료를 가져오는 곳.
@@ -169,6 +170,8 @@ export function parseDashboard(raw: unknown): DashboardData {
     articles: [...(data.articles as Article[])].sort((a, b) =>
       b.publishedAt.localeCompare(a.publishedAt),
     ),
+    // 접속자 수는 형식이 틀리면 버리고 나머지 화면은 그대로 그린다
+    visits: parseVisits(raw.visits),
   };
 }
 

@@ -14,7 +14,8 @@ import { fetchRebSeries, REB, REB_REGION } from "../lib/pipeline/sources/reb";
 import { seoulToday } from "../lib/pipeline/sources/series";
 import { collectCohort } from "../lib/pipeline/sources/youtube";
 import { buildVoice } from "../lib/pipeline/voice";
-import type { DashboardData, PublicVoice } from "../lib/types";
+import type { DashboardData, PublicVoice, VisitStats } from "../lib/types";
+import { collectVisits } from "../lib/visits";
 
 try {
   process.loadEnvFile(".env");
@@ -167,6 +168,18 @@ async function policy(prev: DashboardData | undefined): Promise<PolicyBuilt | un
   }
 }
 
+/** 날짜별 접속자 수. 카운터에 닿지 못하면 직전 배포본 값을 쓰고, 그것도 없으면 뺀다 (화면은 지금 값만 보여 준다) */
+async function visits(prev: DashboardData | undefined): Promise<VisitStats | undefined> {
+  try {
+    return await collectVisits({ now });
+  } catch (err) {
+    console.warn(
+      `접속자 수를 받지 못해 ${prev?.visits ? "직전 배포본 값을 씁니다" : "뺍니다"}: ${err instanceof Error ? err.message : err}`,
+    );
+    return prev?.visits;
+  }
+}
+
 async function main() {
   const prev = await loadPrev();
   const [mk, ln] = await Promise.allSettled([market(), loan()]);
@@ -182,10 +195,10 @@ async function main() {
   }
 
   // 유튜브와 정책브리핑은 따로 돌린다 (둘 다 실패해도 피드는 만든다)
-  const [pv, pl] = await Promise.all([voice(prev), policy(prev)]);
+  const [pv, pl, vs] = await Promise.all([voice(prev), policy(prev), visits(prev)]);
 
-  const feed = parseDashboard(
-    composeFeed({
+  const feed = parseDashboard({
+    ...composeFeed({
       now,
       market: mk.status === "fulfilled" ? mk.value : undefined,
       loan: ln.status === "fulfilled" ? ln.value : undefined,
@@ -193,7 +206,8 @@ async function main() {
       voice: pv,
       base: mockDashboard,
     }),
-  );
+    visits: vs,
+  });
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, `${JSON.stringify(feed, null, 2)}\n`);
 
@@ -203,6 +217,11 @@ async function main() {
   const policyPoint = feed.briefing.points[0];
   console.log(`정책: ${policyPoint.sample ? "예시" : `${policyPoint.keyword} | ${policyPoint.headline}`}`);
   console.log(`읽을거리: 실제 ${feed.articles.filter((a) => !a.sample).length}개, 예시 ${feed.articles.filter((a) => a.sample).length}개`);
+  console.log(
+    feed.visits
+      ? `접속자: 누적 ${feed.visits.total}명, 날짜 ${feed.visits.days.length}개 (${feed.visits.days.map((x) => x.count).join(" ")})`
+      : "접속자: 받지 못함",
+  );
   const v = feed.publicVoice;
   console.log(
     v.sample

@@ -162,6 +162,24 @@ export interface DashboardMeta {
   isSample: boolean;
 }
 
+/** 하루치 접속자 수 */
+export interface VisitDay {
+  /** 서울 날짜 (YYYY-MM-DD) */
+  date: string;
+  /** 그날 접속한 기기 수 */
+  count: number;
+  /** 그날까지의 누적 */
+  total: number;
+}
+
+/** 접속자 집계. 한 기기는 하루에 한 번만 센다 */
+export interface VisitStats {
+  /** 누적 접속자 */
+  total: number;
+  /** 최근 날짜별 수, 오래된 것부터 */
+  days: VisitDay[];
+}
+
 export interface DashboardData {
   meta: DashboardMeta;
   briefing: Briefing;
@@ -170,4 +188,6 @@ export interface DashboardData {
   publicVoice: PublicVoice;
   glossary: GlossaryTerm[];
   articles: Article[];
+  /** 빌드 때 받은 접속자 집계. 못 받았으면 없다 */
+  visits?: VisitStats;
 }

@@ -24,6 +24,13 @@ export function formatShortDate(iso: string): string {
     .replace(/\.\s*$/, "");
 }
 
+/** 서울 날짜(YYYY-MM-DD)를 "12월 3일" 로 */
+export function formatMonthDay(date: string): string {
+  return new Intl.DateTimeFormat("ko-KR", { timeZone: TZ, month: "long", day: "numeric" }).format(
+    new Date(`${date}T00:00:00+09:00`),
+  );
+}
+
 export function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat("ko-KR", {
     timeZone: TZ,
