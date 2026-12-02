@@ -1,13 +1,16 @@
 "use client";
 
 import { GlossaryProvider } from "@/components/glossary/glossary-provider";
+import { RefreshCw } from "lucide-react";
 import { InstallHint } from "@/components/pwa/install-hint";
 import { BriefingSection } from "@/components/sections/briefing-section";
 import { GlossarySection } from "@/components/sections/glossary-section";
 import { PublicVoiceSection } from "@/components/sections/public-voice-section";
 import { ReadingSection } from "@/components/sections/reading-section";
+import { Button } from "@/components/ui/button";
 import { formatBriefingDate, formatDateTime } from "@/lib/format";
 import type { DashboardData } from "@/lib/types";
+import { useFeedRefresh } from "@/lib/use-feed-refresh";
 import { useLiveDashboard } from "@/lib/use-live-dashboard";
 
 const NAV = [
@@ -19,6 +22,7 @@ const NAV = [
 
 export function Dashboard({ initial }: { initial: DashboardData }) {
   const data = useLiveDashboard(initial);
+  const { busy, notice, refresh } = useFeedRefresh(data.meta.generatedAt);
   const partlySample =
     !data.meta.isSample &&
     (data.briefing.points.some((p) => p.sample) || !!data.publicVoice.sample || data.articles.some((a) => a.sample));
@@ -27,16 +31,31 @@ export function Dashboard({ initial }: { initial: DashboardData }) {
     <GlossaryProvider data={data}>
       <div className="mx-auto min-h-dvh max-w-lg">
         <header className="sticky top-0 z-30 border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-          <div className="flex items-center justify-between px-4 pt-3">
-            <div>
+          <div className="flex items-center justify-between gap-2 px-4 pt-3">
+            <div className="min-w-0">
               <h1 className="text-[18px] font-bold tracking-tight">부동산 피드</h1>
-              <p className="text-[12px] text-muted-foreground">{formatBriefingDate(data.briefing.date)}</p>
+              {/* 새로고침 결과는 날짜 자리에 잠깐 보인다 */}
+              <p role="status" className="truncate text-[12px] text-muted-foreground">
+                {notice ?? formatBriefingDate(data.briefing.date)}
+              </p>
             </div>
-            {(data.meta.isSample || partlySample) && (
-              <span className="rounded-md border border-dashed px-2 py-1 text-[11px] font-medium text-muted-foreground">
-                {data.meta.isSample ? "예시 데이터" : "일부 예시"}
-              </span>
-            )}
+            <div className="flex shrink-0 items-center gap-1">
+              {(data.meta.isSample || partlySample) && (
+                <span className="rounded-md border border-dashed px-2 py-1 text-[11px] font-medium text-muted-foreground">
+                  {data.meta.isSample ? "예시 데이터" : "일부 예시"}
+                </span>
+              )}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="-mr-2 text-muted-foreground"
+                aria-label="새로고침"
+                aria-busy={busy}
+                onClick={refresh}
+              >
+                <RefreshCw className={`size-[18px] ${busy ? "animate-spin motion-reduce:animate-none" : ""}`} />
+              </Button>
+            </div>
           </div>
           <nav aria-label="섹션 바로가기" className="mt-2 flex gap-1 px-3 pb-2">
             {NAV.map((n) => (

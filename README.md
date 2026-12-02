@@ -36,6 +36,8 @@ lib/
   feed-file.ts          빌드 때 feed.json 파일 읽기
   glossary.ts           본문에서 용어 찾기
   use-live-dashboard.ts 앱을 연 뒤 최신 JSON 으로 바꾸기
+  refresh.ts            배포된 feed.json 이 화면 자료보다 뒤에 만든 것인지 확인
+  use-feed-refresh.ts   머리말 새로고침 단추의 동작
   pipeline/
     sources/            한국부동산원 R-ONE, 한국은행 ECOS, 정책브리핑, YouTube Data API 호출
     indicators.ts       통계로 지표 타일과 브리핑 문장 만들기, 부분들을 한 장으로 합치기
@@ -67,9 +69,11 @@ npm i -D vitest sharp tsx @types/node@^24
 
 ## 배포
 
-배포는 GitHub Actions(`.github/workflows/deploy.yml`)가 맡습니다. main에 push할 때, 매일 아침 7시, 그리고 한국부동산원 주간 동향이 나오는 목요일 오후 4시에 돌고, 시험 → 수집 → 정적 빌드 → Pages 배포 순서로 진행합니다. 키는 저장소 Secrets의 `REB_API_KEY`, `ECOS_API_KEY`, `DATA_GO_KR_KEY`, `YOUTUBE_API_KEY`를 씁니다. 손으로 다시 돌리고 싶으면 `npm run deploy`(`gh workflow run`)를 실행합니다.
+배포는 GitHub Actions(`.github/workflows/deploy.yml`)가 맡습니다. main에 push할 때, 매일 아침 6시 43분, 그리고 한국부동산원 주간 동향이 나오는 목요일 오후 4시 7분에 돌고, 시험 → 수집 → 정적 빌드 → Pages 배포 순서로 진행합니다. GitHub는 매시 정각에 몰린 schedule 실행을 늦추거나 빼먹을 때가 있어 정각을 피했고, 아침 8시 13분에 한 번 더 시각을 두어 배포된 `feed.json`이 3시간 안에 만든 것이 아닐 때만 다시 돌게 했습니다. 키는 저장소 Secrets의 `REB_API_KEY`, `ECOS_API_KEY`, `DATA_GO_KR_KEY`, `YOUTUBE_API_KEY`를 씁니다. 손으로 다시 돌리고 싶으면 `npm run deploy`(`gh workflow run`)를 실행합니다.
 
 시장과 대출 통계가 한쪽만 실패하면 그 부분은 예시 자료로 두고 배포하고, 둘 다 실패하면 배포하지 않아 전날 화면이 그대로 남습니다. 정책뉴스나 유튜브가 실패하면 지금 배포된 `feed.json`에서 그 부분의 실제 자료를 72시간까지 이어 쓰고, 그보다 오래됐으면 예시로 둡니다. push로 다시 배포할 때는 26시간 안에 모은 여론을 그대로 써서 유튜브 하루 한도를 아낍니다. 배포할 때마다 서비스 워커의 캐시 이름이 바뀌어서, 이미 설치한 기기도 다음 실행 때 새 화면을 받습니다.
+
+홈 화면에 추가한 앱은 브라우저의 새로고침 단추가 없고 다시 열어도 전에 보던 화면이 그대로 남을 때가 있어, 머리말 오른쪽에 새로고침 단추를 두었습니다. 누르면 배포된 `feed.json`의 만든 시각을 캐시 없이 받아 화면 자료와 견주고, 뒤에 만든 것이면 화면을 다시 열어 새 자료와 새 코드를 함께 받습니다. 같으면 "이미 최신 자료입니다", 받지 못하면 "새 자료를 받지 못했습니다"를 날짜 자리에 잠깐 보여 줍니다. 이 단추는 이미 배포된 것을 받아 오기만 하고 수집을 다시 돌리지는 않습니다. 수집을 다시 돌리려면 `npm run deploy`를 씁니다.
 
 ## 자료 출처
 

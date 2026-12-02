@@ -1,6 +1,7 @@
 /* 부동산 피드 서비스 워커
  * - 화면(HTML): 네트워크 먼저, 끊기면 캐시
  * - /_next/static/ (파일 이름에 해시가 붙은 자원): 캐시 먼저
+ * - feed.json (새로고침 단추가 새 자료가 있는지 볼 때 받음): 가로채지 않고 늘 네트워크로
  * - 그 밖의 같은 출처 자원: 캐시로 바로 응답하고 뒤에서 새로 받아 둠
  * __BUILD_ID__ 는 배포 스크립트가 커밋 해시로 바꿔, 배포마다 옛 캐시를 지운다.
  */
@@ -35,6 +36,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || !url.href.startsWith(SCOPE)) return;
+  if (url.pathname.endsWith("/feed.json")) return;
 
   if (req.mode === "navigate") {
     event.respondWith(networkFirst(req));
